@@ -1,0 +1,38 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Color x:Key="Bg0">#101216</Color>
+    <Color x:Key="Bg1">#171A20</Color>
+    <Color x:Key="Bg2">#20242B</Color>
+    <Color x:Key="Bg3">#292E36</Color>
+    <Color x:Key="Stroke0">#2C323B</Color>
+    <Color x:Key="Stroke1">#3A424D</Color>
+    <Color x:Key="Text0">#F2F4F7</Color>
+    <Color x:Key="Text1">#B9C0CA</Color>
+    <Color x:Key="Text2">#808A98</Color>
+    <Color x:Key="Accent">#5AA7E8</Color>
+    <Color x:Key="AccentSoft">#2B5AA7E8</Color>
+    <Color x:Key="Danger">#E05E70</Color>
+
+    <SolidColorBrush x:Key="Bg0Brush" Color="{StaticResource Bg0}" />
+    <SolidColorBrush x:Key="Bg1Brush" Color="{StaticResource Bg1}" />
+    <SolidColorBrush x:Key="Bg2Brush" Color="{StaticResource Bg2}" />
+    <SolidColorBrush x:Key="Bg3Brush" Color="{StaticResource Bg3}" />
+    <SolidColorBrush x:Key="Stroke0Brush" Color="{StaticResource Stroke0}" />
+    <SolidColorBrush x:Key="Stroke1Brush" Color="{StaticResource Stroke1}" />
+    <SolidColorBrush x:Key="Text0Brush" Color="{StaticResource Text0}" />
+    <SolidColorBrush x:Key="Text1Brush" Color="{StaticResource Text1}" />
+    <SolidColorBrush x:Key="Text2Brush" Color="{StaticResource Text2}" />
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource Accent}" />
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="{StaticResource AccentSoft}" />
+    <SolidColorBrush x:Key="AccentGlowBrush" Color="{StaticResource Accent}" />
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource Danger}" />
+
+    <SolidColorBrush x:Key="WindowSurfaceBrush" Color="#E8101216" />
+    <SolidColorBrush x:Key="PanelSurfaceBrush" Color="#A8171A20" />
+    <SolidColorBrush x:Key="RowSurfaceBrush" Color="#00171A20" />
+    <SolidColorBrush x:Key="RowHoverBrush" Color="#1F5E6878" />
+    <SolidColorBrush x:Key="RowPressedBrush" Color="#305E6878" />
+    <SolidColorBrush x:Key="RowActiveBrush" Color="#2720242B" />
+    <SolidColorBrush x:Key="ScrimBrush" Color="#66000000" />
+</ResourceDictionary>

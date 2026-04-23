@@ -1,0 +1,26 @@
+<Window x:Class="YeneSound.UI.HotkeyCaptureWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Press hotkey"
+        Width="360" Height="180"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        FontFamily="{DynamicResource UiFont}">
+    <Border Background="{DynamicResource Bg1Brush}"
+            BorderBrush="{DynamicResource AccentBrush}"
+            BorderThickness="1"
+            CornerRadius="12"
+            Padding="24">
+        <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="PRESS A KEY COMBINATION" FontSize="10" FontWeight="Bold"
+                       Foreground="{DynamicResource Text2Brush}" />
+            <TextBlock x:Name="KeyText" Text="..." FontSize="26" FontWeight="SemiBold"
+                       Foreground="{DynamicResource Text0Brush}" Margin="0,12,0,12" />
+            <TextBlock Text="Esc to cancel / Enter to confirm" FontSize="11"
+                       Foreground="{DynamicResource Text2Brush}" />
+        </StackPanel>
+    </Border>
+</Window>

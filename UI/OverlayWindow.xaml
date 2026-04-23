@@ -1,0 +1,41 @@
+<Window x:Class="YeneSound.OverlayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Focusable="False"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="Manual"
+        ResizeMode="NoResize"
+        IsHitTestVisible="False"
+        FontFamily="{DynamicResource UiFont}">
+    <Border x:Name="Shell"
+            Background="#CC0A0E14"
+            BorderBrush="{DynamicResource AccentBrush}"
+            BorderThickness="1"
+            CornerRadius="10"
+            Padding="16,12"
+            Opacity="0">
+        <Border.Effect>
+            <DropShadowEffect Color="#4FD1FF" BlurRadius="24" ShadowDepth="0" Opacity="0.45" />
+        </Border.Effect>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock x:Name="IconGlyph"
+                       Text="&#xE7F6;"
+                       FontFamily="{DynamicResource IconFont}"
+                       FontSize="18"
+                       Foreground="{DynamicResource AccentBrush}"
+                       VerticalAlignment="Center" />
+            <StackPanel Margin="12,0,4,0">
+                <TextBlock x:Name="RoleText" Text="OUTPUT" FontSize="10" FontWeight="Bold"
+                           Foreground="{DynamicResource Text2Brush}" />
+                <TextBlock x:Name="NameText" Text="Device" FontSize="14" FontWeight="SemiBold"
+                           Foreground="{DynamicResource Text0Brush}" Margin="0,2,0,0" />
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

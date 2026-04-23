@@ -1,0 +1,8 @@
+bin/
+obj/
+.dotnet/
+artifacts/
+.gitconfig
+*.user
+*.suo
+*.log
