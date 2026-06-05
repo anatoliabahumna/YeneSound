@@ -58,6 +58,7 @@ public partial class MainWindow : Window
         CurrentInputText.Text = inputs.FirstOrDefault(d => d.IsDefault)?.PrimaryDisplayName ?? "No input device";
 
         HotkeyHint.Text = CycleHotkeyHint();
+        RefreshVoiceMappingText();
     }
 
     private DeviceCard BuildDeviceCard(
@@ -152,9 +153,27 @@ public partial class MainWindow : Window
         _loadingSettingsUi = true;
         AutostartToggle.IsChecked = AutostartManager.IsEnabled();
         OverlayToggle.IsChecked = App.Current.Settings.ShowOverlayOnSwitch;
+        VoiceControlToggle.IsChecked = App.Current.Settings.VoiceControl.Enabled;
+        VoiceHotkeyBtn.Content = App.Current.Settings.VoiceControl.Hotkey.DisplayText;
+        RefreshVoiceMappingText();
         _loadingSettingsUi = false;
         BuildCycleHotkeyRows();
         BuildDeviceHotkeyRows();
+    }
+
+    private void RefreshVoiceMappingText()
+    {
+        var outputs = App.Current.Audio.GetPlaybackDevices();
+        SpeakerVoiceDeviceText.Text = VoiceMappingLabel(
+            App.Current.Settings.VoiceControl.SpeakerDeviceId, outputs);
+        HeadphonesVoiceDeviceText.Text = VoiceMappingLabel(
+            App.Current.Settings.VoiceControl.HeadphonesDeviceId, outputs);
+    }
+
+    private static string VoiceMappingLabel(Guid? id, IReadOnlyList<AudioDeviceInfo> outputs)
+    {
+        if (id is not Guid deviceId) return "Not mapped";
+        return outputs.FirstOrDefault(d => d.Id == deviceId)?.PrimaryDisplayName ?? "(missing device)";
     }
 
     private void BuildCycleHotkeyRows()
@@ -298,6 +317,69 @@ public partial class MainWindow : Window
         App.Current.Settings.Save();
     }
 
+    private void OnVoiceControlChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loadingSettingsUi) return;
+        App.Current.Settings.VoiceControl.Enabled = VoiceControlToggle.IsChecked == true;
+        App.Current.Settings.Save();
+        App.Current.ReloadHotkeys();
+    }
+
+    private void OnCaptureVoiceHotkey(object sender, RoutedEventArgs e)
+    {
+        var dlg = new HotkeyCaptureWindow { Owner = this };
+        if (dlg.ShowDialog() != true || dlg.CapturedKey == Key.None) return;
+
+        var modifiers = HotkeyBinding.FromWpfModifiers(dlg.CapturedModifiers);
+        var hotkey = App.Current.Settings.VoiceControl.Hotkey;
+        if (!CanUseHotkey(modifiers, dlg.CapturedKey, hotkey, out var error, HotkeyAction.StartVoiceCommand))
+        {
+            MessageBox.Show(this, error, "Hotkey not available", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        hotkey.Modifiers = modifiers;
+        hotkey.Key = dlg.CapturedKey;
+        hotkey.Action = HotkeyAction.StartVoiceCommand;
+        hotkey.TargetDeviceId = null;
+
+        App.Current.Settings.Save();
+        App.Current.ReloadHotkeys();
+        VoiceHotkeyBtn.Content = hotkey.DisplayText;
+    }
+
+    private void OnChooseSpeakerVoiceDevice(object sender, RoutedEventArgs e) => ChooseVoiceDevice(speaker: true);
+
+    private void OnChooseHeadphonesVoiceDevice(object sender, RoutedEventArgs e) => ChooseVoiceDevice(speaker: false);
+
+    private void OnClearSpeakerVoiceDevice(object sender, RoutedEventArgs e)
+    {
+        App.Current.Settings.VoiceControl.SpeakerDeviceId = null;
+        App.Current.Settings.Save();
+        RefreshVoiceMappingText();
+    }
+
+    private void OnClearHeadphonesVoiceDevice(object sender, RoutedEventArgs e)
+    {
+        App.Current.Settings.VoiceControl.HeadphonesDeviceId = null;
+        App.Current.Settings.Save();
+        RefreshVoiceMappingText();
+    }
+
+    private void ChooseVoiceDevice(bool speaker)
+    {
+        var dlg = new DevicePickerWindow { Owner = this, PlaybackOnly = true };
+        if (dlg.ShowDialog() != true || dlg.SelectedDevice is null) return;
+
+        if (speaker)
+            App.Current.Settings.VoiceControl.SpeakerDeviceId = dlg.SelectedDevice.Id;
+        else
+            App.Current.Settings.VoiceControl.HeadphonesDeviceId = dlg.SelectedDevice.Id;
+
+        App.Current.Settings.Save();
+        RefreshVoiceMappingText();
+    }
+
     private void OnAddDeviceHotkey(object sender, RoutedEventArgs e)
     {
         var dlg = new DevicePickerWindow { Owner = this };
@@ -340,11 +422,16 @@ public partial class MainWindow : Window
             OnInputSelected(card, card.Device);
     }
 
-    private static bool CanUseHotkey(HotkeyModifiers modifiers, Key key, HotkeyBinding? existing, out string error)
+    private static bool CanUseHotkey(
+        HotkeyModifiers modifiers,
+        Key key,
+        HotkeyBinding? existing,
+        out string error,
+        HotkeyAction? action = null)
     {
         var candidate = new HotkeyBinding
         {
-            Action = existing?.Action ?? HotkeyAction.CycleOutput,
+            Action = action ?? existing?.Action ?? HotkeyAction.CycleOutput,
             TargetDeviceId = existing?.TargetDeviceId,
             Modifiers = modifiers,
             Key = key,
@@ -356,8 +443,9 @@ public partial class MainWindow : Window
             return false;
         }
 
-        var duplicate = App.Current.Settings.Hotkeys.Any(h =>
-            !ReferenceEquals(h, existing) && h.Modifiers == modifiers && h.Key == key);
+        var duplicate = App.Current.Settings.Hotkeys
+            .Append(App.Current.Settings.VoiceControl.Hotkey)
+            .Any(h => !ReferenceEquals(h, existing) && h.Modifiers == modifiers && h.Key == key);
         if (duplicate)
         {
             error = "That hotkey is already assigned in YeneSound.";

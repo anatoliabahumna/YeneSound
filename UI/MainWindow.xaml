@@ -227,6 +227,88 @@
                                       Margin="0,0,0,28"
                                       Checked="OnOverlayChanged" Unchecked="OnOverlayChanged" />
 
+                            <TextBlock Text="VOICE CONTROL" Style="{StaticResource SectionHeaderText}" Margin="0,0,0,12" />
+
+                            <CheckBox x:Name="VoiceControlToggle"
+                                      Style="{StaticResource ToggleSwitch}"
+                                      Content="Hold key to say speaker or headphones"
+                                      Margin="0,0,0,12"
+                                      Checked="OnVoiceControlChanged" Unchecked="OnVoiceControlChanged" />
+
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Hold-to-talk key"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource Text0Brush}"
+                                           FontSize="12"
+                                           TextTrimming="CharacterEllipsis" />
+                                <Button x:Name="VoiceHotkeyBtn"
+                                        Grid.Column="1"
+                                        Style="{StaticResource GhostButton}"
+                                        FontFamily="{DynamicResource UiFont}"
+                                        MinWidth="100"
+                                        Click="OnCaptureVoiceHotkey" />
+                            </Grid>
+
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Speaker"
+                                               Foreground="{DynamicResource Text0Brush}"
+                                               FontSize="12"
+                                               FontWeight="SemiBold" />
+                                    <TextBlock x:Name="SpeakerVoiceDeviceText"
+                                               Text="Not mapped"
+                                               Style="{StaticResource CaptionText}"
+                                               Margin="0,3,0,0"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Button Grid.Column="1"
+                                        Content="Choose"
+                                        Style="{StaticResource GhostButton}"
+                                        Click="OnChooseSpeakerVoiceDevice" />
+                                <Button Grid.Column="2"
+                                        Content="Clear"
+                                        Style="{StaticResource GhostButton}"
+                                        Margin="4,0,0,0"
+                                        Click="OnClearSpeakerVoiceDevice" />
+                            </Grid>
+
+                            <Grid Margin="0,0,0,28">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="Headphones"
+                                               Foreground="{DynamicResource Text0Brush}"
+                                               FontSize="12"
+                                               FontWeight="SemiBold" />
+                                    <TextBlock x:Name="HeadphonesVoiceDeviceText"
+                                               Text="Not mapped"
+                                               Style="{StaticResource CaptionText}"
+                                               Margin="0,3,0,0"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Button Grid.Column="1"
+                                        Content="Choose"
+                                        Style="{StaticResource GhostButton}"
+                                        Click="OnChooseHeadphonesVoiceDevice" />
+                                <Button Grid.Column="2"
+                                        Content="Clear"
+                                        Style="{StaticResource GhostButton}"
+                                        Margin="4,0,0,0"
+                                        Click="OnClearHeadphonesVoiceDevice" />
+                            </Grid>
+
                             <TextBlock Text="CYCLE HOTKEYS" Style="{StaticResource SectionHeaderText}" Margin="0,0,0,12" />
                             <StackPanel x:Name="CycleHotkeysList" Margin="0,0,0,24" />
 
@@ -241,7 +323,7 @@
                                     Margin="0,0,0,28" />
 
                             <TextBlock Text="ABOUT" Style="{StaticResource SectionHeaderText}" Margin="0,0,0,8" />
-                            <TextBlock Text="YeneSound 1.0"
+                            <TextBlock Text="YeneSound 1.1"
                                        Style="{StaticResource CaptionText}" />
                             <TextBlock Text="Native Windows audio switcher"
                                        Style="{StaticResource CaptionText}" Margin="0,4,0,0" />

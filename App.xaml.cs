@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 using AudioSwitcher.AudioApi;
 using H.NotifyIcon;
@@ -11,6 +12,7 @@ using YeneSound.Hotkeys;
 using YeneSound.Settings;
 using YeneSound.UI;
 using YeneSound.UI.Theme;
+using YeneSound.Voice;
 
 namespace YeneSound;
 
@@ -25,11 +27,16 @@ public partial class App : Application
     private readonly List<string> _pendingNotifications = new();
     private AudioDeviceService? _audio;
     private GlobalHotkeyManager? _hotkeys;
+    private VoiceCommandService? _voice;
     private AppSettings _settings = new();
     private MainWindow? _main;
     private OverlayWindow? _overlay;
     private CancellationTokenSource? _pipeCts;
+    private CancellationTokenSource? _voiceHoldCts;
     private bool _shutdownStarted;
+
+    [DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vKey);
 
     public static new App Current => (App)Application.Current;
     public AppSettings Settings => _settings;
@@ -58,6 +65,7 @@ public partial class App : Application
         _audio.Start();
         _audio.DevicesChanged += (_, _) => Dispatcher.BeginInvoke(ReloadHotkeys);
 
+        _voice = new VoiceCommandService();
         _hotkeys = new GlobalHotkeyManager();
         _hotkeys.HotkeyPressed += OnHotkeyPressed;
         _hotkeys.RegistrationFailed += (_, err) =>
@@ -158,12 +166,29 @@ public partial class App : Application
             if (!_hotkeys.TryRegister(b, out var err) && err is not null)
                 System.Diagnostics.Debug.WriteLine(err);
         }
+
+        if (_settings.VoiceControl.Enabled)
+        {
+            var voiceHotkey = _settings.VoiceControl.Hotkey;
+            if (!_hotkeys.TryRegister(voiceHotkey, out var err) && err is not null)
+            {
+                QueueOrShowNotification("Voice hotkey conflict",
+                    err + " - choose a different voice key in settings.");
+            }
+        }
+
         HotkeysReloaded?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnHotkeyPressed(object? sender, HotkeyBinding b)
     {
         if (_audio is null) return;
+        if (b.Action == HotkeyAction.StartVoiceCommand)
+        {
+            StartVoiceHold(b);
+            return;
+        }
+
         AudioDeviceInfo? result = null;
         switch (b.Action)
         {
@@ -185,6 +210,103 @@ public partial class App : Application
         else if (result is null && _audio.LastError is { Length: > 0 } error)
             QueueOrShowNotification("Audio switch failed", error);
     }
+
+    private void StartVoiceHold(HotkeyBinding binding)
+    {
+        if (_voice is null || !_settings.VoiceControl.Enabled) return;
+
+        if (_settings.VoiceControl.SpeakerDeviceId is null
+            && _settings.VoiceControl.HeadphonesDeviceId is null)
+        {
+            QueueOrShowNotification("Voice control not mapped",
+                "Choose speaker and headphones output devices in settings.");
+            return;
+        }
+
+        if (_voiceHoldCts is not null) return;
+
+        var vk = KeyInterop.VirtualKeyFromKey(binding.Key);
+        if (vk == 0)
+        {
+            QueueOrShowNotification("Voice hotkey unavailable",
+                "Choose a different voice key in settings.");
+            return;
+        }
+
+        _voiceHoldCts = new CancellationTokenSource();
+        _ = RunVoiceHoldAsync(vk, _voiceHoldCts);
+    }
+
+    private async Task RunVoiceHoldAsync(int vk, CancellationTokenSource holdCts)
+    {
+        var voice = _voice;
+        if (voice is null) return;
+
+        try
+        {
+            var listenTask = voice.ListenForCommandAsync(holdCts.Token);
+            while (!listenTask.IsCompleted && IsVirtualKeyDown(vk))
+            {
+                await Task.Delay(40).ConfigureAwait(false);
+            }
+
+            if (!listenTask.IsCompleted)
+                holdCts.Cancel();
+
+            var command = await listenTask.ConfigureAwait(false);
+            await Dispatcher.BeginInvoke(() =>
+            {
+                if (command is VoiceCommandKind kind)
+                {
+                    SwitchVoiceDevice(kind);
+                }
+                else if (!string.IsNullOrWhiteSpace(voice.LastError))
+                {
+                    QueueOrShowNotification("Voice control", voice.LastError);
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            await Dispatcher.BeginInvoke(() => QueueOrShowNotification("Voice control", ex.Message));
+        }
+        finally
+        {
+            if (ReferenceEquals(_voiceHoldCts, holdCts))
+                _voiceHoldCts = null;
+            holdCts.Dispose();
+        }
+    }
+
+    private void SwitchVoiceDevice(VoiceCommandKind command)
+    {
+        if (_audio is null) return;
+
+        var id = command == VoiceCommandKind.Speaker
+            ? _settings.VoiceControl.SpeakerDeviceId
+            : _settings.VoiceControl.HeadphonesDeviceId;
+        var label = command == VoiceCommandKind.Speaker ? "speaker" : "headphones";
+
+        if (id is not Guid targetId)
+        {
+            QueueOrShowNotification("Voice command not mapped",
+                $"Choose an output device for {label} in settings.");
+            return;
+        }
+
+        if (_audio.SetDefault(targetId))
+        {
+            var result = _audio.FindById(targetId);
+            if (result is not null && _settings.ShowOverlayOnSwitch)
+                ShowOverlay(result);
+            return;
+        }
+
+        QueueOrShowNotification("Audio switch failed",
+            _audio.LastError ?? $"Could not switch to {label}.");
+    }
+
+    private static bool IsVirtualKeyDown(int vk) => (GetAsyncKeyState(vk) & unchecked((short)0x8000)) != 0;
 
     private void ShowOverlay(AudioDeviceInfo d)
     {
@@ -246,8 +368,10 @@ public partial class App : Application
         if (_shutdownStarted) return;
         _shutdownStarted = true;
         _pipeCts?.Cancel();
+        _voiceHoldCts?.Cancel();
         _tray?.Dispose();
         _hotkeys?.Dispose();
+        _voice?.Dispose();
         _audio?.Dispose();
         try { _mutex?.ReleaseMutex(); }
         catch (ApplicationException) { }
@@ -261,8 +385,10 @@ public partial class App : Application
         {
             _shutdownStarted = true;
             _pipeCts?.Cancel();
+            _voiceHoldCts?.Cancel();
             _tray?.Dispose();
             _hotkeys?.Dispose();
+            _voice?.Dispose();
             _audio?.Dispose();
             try { _mutex?.ReleaseMutex(); }
             catch (ApplicationException) { }

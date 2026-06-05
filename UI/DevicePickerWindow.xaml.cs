@@ -9,6 +9,7 @@ namespace YeneSound.UI;
 public partial class DevicePickerWindow : Window
 {
     public AudioDeviceInfo? SelectedDevice { get; private set; }
+    public bool PlaybackOnly { get; init; }
 
     public DevicePickerWindow()
     {
@@ -22,9 +23,11 @@ public partial class DevicePickerWindow : Window
 
     private void Populate()
     {
+        List.Items.Clear();
         var outputs = App.Current.Audio.GetPlaybackDevices();
         var inputs = App.Current.Audio.GetCaptureDevices();
-        foreach (var d in outputs.Concat(inputs))
+        var devices = PlaybackOnly ? outputs : outputs.Concat(inputs);
+        foreach (var d in devices)
         {
             var label = new StackPanel();
             label.Children.Add(new TextBlock
