@@ -11,6 +11,7 @@ public sealed class AppSettings
     public bool ShowOverlayOnSwitch { get; set; } = true;
     public bool StartMinimized { get; set; } = true;
     public List<HotkeyBinding> Hotkeys { get; set; } = new();
+    public VoiceControlSettings VoiceControl { get; set; } = VoiceControlSettings.CreateDefault();
 
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
@@ -42,6 +43,7 @@ public sealed class AppSettings
     {
         return new AppSettings
         {
+            VoiceControl = VoiceControlSettings.CreateDefault(),
             Hotkeys =
             {
                 new HotkeyBinding
@@ -63,6 +65,7 @@ public sealed class AppSettings
     private static AppSettings Normalize(AppSettings settings)
     {
         settings.Hotkeys ??= new List<HotkeyBinding>();
+        settings.VoiceControl = VoiceControlSettings.Normalize(settings.VoiceControl);
         settings.Hotkeys = settings.Hotkeys
             .Where(h => h.IsValid(out _))
             .GroupBy(h => (h.Modifiers, h.Key))
@@ -91,4 +94,36 @@ public sealed class AppSettings
         File.WriteAllText(tmp, JsonSerializer.Serialize(this, JsonOpts));
         File.Move(tmp, SettingsPath, overwrite: true);
     }
+}
+
+public sealed class VoiceControlSettings
+{
+    public bool Enabled { get; set; }
+    public HotkeyBinding Hotkey { get; set; } = CreateDefaultHotkey();
+    public Guid? SpeakerDeviceId { get; set; }
+    public Guid? HeadphonesDeviceId { get; set; }
+
+    public static VoiceControlSettings CreateDefault() => new()
+    {
+        Enabled = false,
+        Hotkey = CreateDefaultHotkey(),
+    };
+
+    public static VoiceControlSettings Normalize(VoiceControlSettings? settings)
+    {
+        settings ??= CreateDefault();
+        settings.Hotkey ??= CreateDefaultHotkey();
+        settings.Hotkey.Action = HotkeyAction.StartVoiceCommand;
+        settings.Hotkey.TargetDeviceId = null;
+        if (!settings.Hotkey.IsValid(out _))
+            settings.Hotkey = CreateDefaultHotkey();
+        return settings;
+    }
+
+    private static HotkeyBinding CreateDefaultHotkey() => new()
+    {
+        Action = HotkeyAction.StartVoiceCommand,
+        Modifiers = HotkeyModifiers.None,
+        Key = Key.F9,
+    };
 }

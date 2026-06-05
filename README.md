@@ -7,6 +7,7 @@ YeneSound is a lightweight Windows desktop utility for switching audio output an
 - Fast output and input device switching
 - Tray-first workflow
 - Global hotkeys
+- Hold-to-talk voice switching for speaker/headphones output mappings
 - Start with Windows option
 - Device-change refresh
 - Compact overlay when switching

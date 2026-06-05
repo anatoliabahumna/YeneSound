@@ -10,6 +10,7 @@ public enum HotkeyAction
     CycleInput,
     SetOutputDevice,
     SetInputDevice,
+    StartVoiceCommand,
 }
 
 [Flags]
@@ -70,6 +71,18 @@ public sealed class HotkeyBinding
             return false;
         }
 
+        if (Action == HotkeyAction.StartVoiceCommand)
+        {
+            if ((Modifiers & (HotkeyModifiers.Control | HotkeyModifiers.Alt | HotkeyModifiers.Shift | HotkeyModifiers.Win)) == 0
+                && !IsSafeSingleVoiceKey(Key))
+            {
+                error = "Choose a function key, or use a shortcut with at least one modifier.";
+                return false;
+            }
+
+            return true;
+        }
+
         if ((Modifiers & (HotkeyModifiers.Control | HotkeyModifiers.Alt | HotkeyModifiers.Shift | HotkeyModifiers.Win)) == 0)
         {
             error = "Choose at least one modifier key.";
@@ -84,4 +97,6 @@ public sealed class HotkeyBinding
 
         return true;
     }
+
+    private static bool IsSafeSingleVoiceKey(Key key) => key >= Key.F1 && key <= Key.F24;
 }

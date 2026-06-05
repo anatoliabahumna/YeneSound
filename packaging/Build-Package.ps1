@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$version = "1.0.0"
+$version = "1.1.0"
 $publishDir = Join-Path $repoRoot "artifacts\publish\win-x64"
 $packageDir = Join-Path $repoRoot "artifacts\package\YeneSound"
 $zipPath = Join-Path $repoRoot "artifacts\YeneSound-$version-win-x64.zip"
