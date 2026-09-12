@@ -5,8 +5,8 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d"
              x:Name="Root"
-             Focusable="True"
-             IsTabStop="True"
+             Focusable="False"
+             IsTabStop="False"
              Cursor="Hand">
     <Border x:Name="Shell"
             MinHeight="68"

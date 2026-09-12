@@ -8,6 +8,7 @@
         AllowsTransparency="True"
         Background="Transparent"
         ResizeMode="NoResize"
+        KeyboardNavigation.TabNavigation="Cycle"
         FontFamily="{DynamicResource UiFont}">
     <Border Background="{DynamicResource Bg1Brush}"
             BorderBrush="{DynamicResource Stroke1Brush}"
@@ -15,15 +16,29 @@
             CornerRadius="12"
             Padding="16">
         <DockPanel>
-            <TextBlock DockPanel.Dock="Top" Text="CHOOSE A DEVICE" FontSize="11" FontWeight="Bold"
+            <TextBlock x:Name="TitleText" DockPanel.Dock="Top" Text="CHOOSE A DEVICE" FontSize="11" FontWeight="Bold"
                        Foreground="{DynamicResource Text2Brush}" Margin="4,0,0,12" />
-            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-                <Button Content="Cancel" Style="{StaticResource GhostButton}"
-                        FontFamily="{DynamicResource UiFont}" Click="OnCancel" />
-                <Button x:Name="OkBtn" Content="Next" Style="{StaticResource AccentButton}"
-                        Margin="8,0,0,0" Click="OnOk" IsEnabled="False" />
+            <Grid DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                <Button x:Name="RefreshBtn" Content="Refresh" ToolTip="Check for devices (F5)" Style="{StaticResource GhostButton}"
+                        HorizontalAlignment="Left" Click="OnRefresh" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Cancel" Style="{StaticResource GhostButton}" IsCancel="True"
+                            FontFamily="{DynamicResource UiFont}" Click="OnCancel" />
+                    <Button x:Name="OkBtn" Content="Choose" Style="{StaticResource AccentButton}" IsDefault="True"
+                            Margin="8,0,0,0" Click="OnOk" IsEnabled="False" />
+                </StackPanel>
+            </Grid>
+            <TextBlock x:Name="StatusText" DockPanel.Dock="Bottom" TextWrapping="Wrap" Visibility="Collapsed"
+                       Foreground="{DynamicResource Text1Brush}" Margin="4,10,4,0" />
+            <Grid>
+            <StackPanel x:Name="EmptyState" Visibility="Collapsed" VerticalAlignment="Center" Margin="12">
+                <TextBlock Text="No devices available" Foreground="{DynamicResource Text0Brush}" FontSize="15" FontWeight="SemiBold" />
+                <TextBlock x:Name="EmptyHelp" Text="Connect an audio device, then refresh the list."
+                           Foreground="{DynamicResource Text1Brush}" TextWrapping="Wrap" Margin="0,8,0,0" />
             </StackPanel>
             <ListBox x:Name="List" Background="Transparent" BorderThickness="0"
+                     AutomationProperties.Name="Available audio devices"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                      SelectionChanged="OnSelectionChanged">
                 <ListBox.ItemContainerStyle>
                     <Style TargetType="ListBoxItem">
@@ -31,6 +46,8 @@
                         <Setter Property="Padding" Value="10,8" />
                         <Setter Property="Margin" Value="0,0,0,4" />
                         <Setter Property="Background" Value="{DynamicResource Bg2Brush}" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="FocusVisualStyle" Value="{StaticResource SubtleFocusVisual}" />
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="ListBoxItem">
@@ -44,7 +61,7 @@
                                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
                                         </Trigger>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Bd" Property="Background" Value="#17202E" />
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RowHoverBrush}" />
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
@@ -53,6 +70,7 @@
                     </Style>
                 </ListBox.ItemContainerStyle>
             </ListBox>
+            </Grid>
         </DockPanel>
     </Border>
 </Window>

@@ -142,9 +142,25 @@
         <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
         <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
         <Setter Property="KeyboardNavigation.DirectionalNavigation" Value="Continue" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBox">
+                    <Border Background="{TemplateBinding Background}" BorderThickness="{TemplateBinding BorderThickness}"
+                            BorderBrush="{TemplateBinding BorderBrush}">
+                        <ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}"
+                                      HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                      VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"
+                                      CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}">
+                            <ItemsPresenter />
+                        </ScrollViewer>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
         <Setter Property="ItemContainerStyle">
             <Setter.Value>
                 <Style TargetType="ListBoxItem">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding RelativeSource={RelativeSource Self}, Path=Content.(AutomationProperties.Name)}" />
                     <Setter Property="Padding" Value="0" />
                     <Setter Property="Margin" Value="0,0,0,8" />
                     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -176,6 +192,14 @@
         <Setter Property="Padding" Value="12,7" />
     </Style>
 
+    <Style TargetType="ToolTip">
+        <Setter Property="Background" Value="{DynamicResource Bg2Brush}" />
+        <Setter Property="Foreground" Value="{DynamicResource Text0Brush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Stroke1Brush}" />
+        <Setter Property="Padding" Value="8,5" />
+        <Setter Property="FontFamily" Value="{DynamicResource UiFont}" />
+    </Style>
+
     <Style x:Key="ToggleSwitch" TargetType="CheckBox">
         <Setter Property="Foreground" Value="{DynamicResource Text0Brush}" />
         <Setter Property="FontFamily" Value="{DynamicResource UiFont}" />
@@ -185,15 +209,26 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <StackPanel Orientation="Horizontal">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
                         <Border x:Name="Track" Width="38" Height="22" CornerRadius="11"
                                 Background="{DynamicResource Bg3Brush}">
                             <Ellipse x:Name="Thumb" Width="14" Height="14"
                                      Fill="{DynamicResource Text1Brush}"
                                      HorizontalAlignment="Left" Margin="4,0,0,0" />
                         </Border>
-                        <ContentPresenter VerticalAlignment="Center" Margin="10,0,0,0" />
-                    </StackPanel>
+                        <ContentPresenter Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0"
+                                          RecognizesAccessKey="True">
+                            <ContentPresenter.Resources>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="TextWrapping" Value="Wrap" />
+                                </Style>
+                            </ContentPresenter.Resources>
+                        </ContentPresenter>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentSoftBrush}" />

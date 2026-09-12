@@ -10,6 +10,8 @@ public enum HotkeyAction
     CycleInput,
     SetOutputDevice,
     SetInputDevice,
+    ToggleMainProfile,
+    SetProfile,
     StartVoiceCommand,
 }
 
@@ -29,6 +31,7 @@ public sealed class HotkeyBinding
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     public HotkeyAction Action { get; set; }
     public Guid? TargetDeviceId { get; set; }
+    public string? TargetProfileId { get; set; }
     public HotkeyModifiers Modifiers { get; set; }
 
     /// <summary>WPF <see cref="Key"/> value. Converted to VK on register.</summary>
@@ -63,6 +66,14 @@ public sealed class HotkeyBinding
     {
         error = null;
 
+        const HotkeyModifiers knownModifiers = HotkeyModifiers.Control | HotkeyModifiers.Alt
+            | HotkeyModifiers.Shift | HotkeyModifiers.Win | HotkeyModifiers.NoRepeat;
+        if (!Enum.IsDefined(Action) || !Enum.IsDefined(Key) || (Modifiers & ~knownModifiers) != 0)
+        {
+            error = "Choose a supported key combination and action.";
+            return false;
+        }
+
         if (Key is Key.None or Key.Escape or Key.Enter or Key.Tab or Key.Back or Key.Delete
             or Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt
             or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin)
@@ -89,14 +100,24 @@ public sealed class HotkeyBinding
             return false;
         }
 
-        if ((Action is HotkeyAction.SetOutputDevice or HotkeyAction.SetInputDevice) && TargetDeviceId is null)
+        if ((Action is HotkeyAction.SetOutputDevice or HotkeyAction.SetInputDevice)
+            && (TargetDeviceId is null || TargetDeviceId == Guid.Empty))
         {
             error = "Per-device hotkeys need a target device.";
             return false;
         }
 
+        if (Action == HotkeyAction.SetProfile && string.IsNullOrWhiteSpace(TargetProfileId))
+        {
+            error = "Profile hotkeys need a target profile.";
+            return false;
+        }
+
         return true;
     }
+
+    public bool HasSameShortcut(HotkeyBinding other) =>
+        Key == other.Key && (Modifiers & ~HotkeyModifiers.NoRepeat) == (other.Modifiers & ~HotkeyModifiers.NoRepeat);
 
     private static bool IsSafeSingleVoiceKey(Key key) => key >= Key.F1 && key <= Key.F24;
 }

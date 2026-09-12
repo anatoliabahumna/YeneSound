@@ -10,46 +10,56 @@ public enum VoiceCommandKind
 
 public sealed class VoiceCommandService : IDisposable
 {
-    private static readonly string[] Commands = ["speaker", "speakers", "headphone", "headphones"];
-
     private readonly object _gate = new();
+    private readonly Func<IVoiceRecognitionSession> _createSession;
     private bool _listening;
     private bool _disposed;
+    private CancellationTokenSource? _activeCancellation;
 
     public string? LastError { get; private set; }
 
-    public async Task<VoiceCommandKind?> ListenForCommandAsync(CancellationToken holdToken)
-    {
-        ThrowIfDisposed();
-        if (!TryBeginListening()) return null;
+    public VoiceCommandService() : this(() => new WindowsVoiceRecognitionSession()) { }
 
-        SpeechRecognizer? recognizer = null;
+    internal VoiceCommandService(Func<IVoiceRecognitionSession> createSession) => _createSession = createSession;
+
+    public async Task<VoiceCommandKind?> ListenForCommandAsync(CancellationToken releaseToken, CancellationToken cancellationToken = default)
+    {
+        using var sessionCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        if (!TryBeginListening(sessionCancellation)) return null;
+        var cancelToken = sessionCancellation.Token;
+
+        IVoiceRecognitionSession? recognizer = null;
+        Task<VoiceRecognitionResult>? recognitionTask = null;
         try
         {
             LastError = null;
-            recognizer = new SpeechRecognizer();
-            recognizer.Constraints.Add(new SpeechRecognitionListConstraint(Commands, "YeneSoundVoiceCommands"));
-            recognizer.Timeouts.InitialSilenceTimeout = TimeSpan.FromSeconds(4);
-            recognizer.Timeouts.EndSilenceTimeout = TimeSpan.FromMilliseconds(350);
+            if (releaseToken.IsCancellationRequested || cancelToken.IsCancellationRequested) return null;
+            recognizer = _createSession();
+            var compilation = await recognizer.CompileAsync(cancelToken).ConfigureAwait(false);
+            if (releaseToken.IsCancellationRequested || cancelToken.IsCancellationRequested) return null;
 
-            using var releaseRegistration = holdToken.Register(static state =>
+            if (compilation != SpeechRecognitionResultStatus.Success)
             {
-                var r = (SpeechRecognizer)state!;
-                try { _ = r.StopRecognitionAsync(); }
-                catch { /* recognition may already be stopped */ }
-            }, recognizer);
-
-            var compilation = await recognizer.CompileConstraintsAsync();
-            if (holdToken.IsCancellationRequested) return null;
-
-            if (compilation.Status != SpeechRecognitionResultStatus.Success)
-            {
-                LastError = $"Speech grammar failed to compile ({compilation.Status}).";
+                LastError = $"Speech grammar failed to compile ({compilation}).";
                 return null;
             }
 
-            var result = await recognizer.RecognizeAsync();
-            if (holdToken.IsCancellationRequested) return null;
+            recognitionTask = recognizer.RecognizeAsync(cancelToken);
+            var released = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            using var releaseRegistration = releaseToken.Register(() => released.TrySetResult());
+            await Task.WhenAny(recognitionTask, released.Task).ConfigureAwait(false);
+            if (!recognitionTask.IsCompleted && !cancelToken.IsCancellationRequested)
+            {
+                try { await recognizer.StopAsync(cancelToken).ConfigureAwait(false); }
+                catch (Exception) when (recognitionTask.IsCompleted)
+                {
+                    // Recognition can finish between checking the task and requesting stop.
+                }
+            }
+
+            var result = await recognitionTask.ConfigureAwait(false);
+            // A normal release finishes recognition; only cancellation discards a valid result.
+            if (cancelToken.IsCancellationRequested) return null;
 
             if (result.Status is SpeechRecognitionResultStatus.UserCanceled
                 or SpeechRecognitionResultStatus.TimeoutExceeded)
@@ -65,14 +75,25 @@ public sealed class VoiceCommandService : IDisposable
 
             return ParseCommand(result.Text);
         }
+        catch (OperationCanceledException) when (cancelToken.IsCancellationRequested)
+        {
+            return null;
+        }
         catch (Exception ex)
         {
-            LastError = FriendlyException(ex);
+            if (!cancelToken.IsCancellationRequested) LastError = FriendlyException(ex);
             return null;
         }
         finally
         {
-            try { (recognizer as IDisposable)?.Dispose(); }
+            if (recognitionTask is { IsCompleted: false })
+            {
+                sessionCancellation.Cancel();
+                _ = recognitionTask.ContinueWith(task => _ = task.Exception,
+                    CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
+            }
+            try { recognizer?.Dispose(); }
             catch { /* ignore cleanup errors */ }
             EndListening();
         }
@@ -80,18 +101,23 @@ public sealed class VoiceCommandService : IDisposable
 
     public void Dispose()
     {
+        CancellationTokenSource? active;
         lock (_gate)
         {
             _disposed = true;
+            active = _activeCancellation;
         }
+        try { active?.Cancel(); }
+        catch (ObjectDisposedException) { /* The session completed while disposing. */ }
     }
 
-    private bool TryBeginListening()
+    private bool TryBeginListening(CancellationTokenSource cancellation)
     {
         lock (_gate)
         {
             if (_disposed || _listening) return false;
             _listening = true;
+            _activeCancellation = cancellation;
             return true;
         }
     }
@@ -101,6 +127,7 @@ public sealed class VoiceCommandService : IDisposable
         lock (_gate)
         {
             _listening = false;
+            _activeCancellation = null;
         }
     }
 
@@ -133,8 +160,4 @@ public sealed class VoiceCommandService : IDisposable
     private static string FriendlyException(Exception ex) =>
         "Voice control could not start. Check microphone privacy and Windows speech settings. " + ex.Message;
 
-    private void ThrowIfDisposed()
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-    }
 }

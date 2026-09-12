@@ -41,6 +41,30 @@ To create the release package:
 powershell -ExecutionPolicy Bypass -File .\packaging\Build-Package.ps1
 ```
 
+Run the focused regression checks (no changes to system audio or saved settings):
+
+```powershell
+dotnet run --project .\Tests\YeneSound.RegressionTests.csproj -c Release
+```
+
+Add `-- --live-audio` to also check Windows device enumeration and notification registration without switching devices.
+
+Run packaging regression checks in PowerShell:
+
+```powershell
+.\Tests\Packaging.Tests.ps1
+```
+
+The Windows checks workflow runs the behavioral and packaging suites on pull requests and pushes to `main`. It also compiles the UI fixture. Hosted checks use simulated devices and speech sessions; physical device and microphone checks remain local.
+
+For interactive UI checks with isolated settings and simulated devices:
+
+```powershell
+dotnet run --project .\Tests\YeneSound.RegressionTests.csproj -c UiFixture
+```
+
+In the fixture, F6 toggles connected/empty devices and F7 toggles simulated switch failures. Switches take 1.2 seconds to make responsiveness checks repeatable. Fixture settings stay beside the test executable.
+
 ## Author
 
 Anatoli Abahumna

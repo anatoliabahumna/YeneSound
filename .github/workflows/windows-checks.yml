@@ -1,0 +1,40 @@
+name: Windows checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    name: Build and regression tests
+    runs-on: windows-2025
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore dependencies
+        run: dotnet restore .\Tests\YeneSound.RegressionTests.csproj
+      - name: Build release and regression harness
+        run: dotnet build .\Tests\YeneSound.RegressionTests.csproj -c Release --no-restore --warnaserror
+      - name: Run behavioral regression tests
+        run: dotnet run --project .\Tests\YeneSound.RegressionTests.csproj -c Release --no-build
+      - name: Compile interactive UI fixture
+        run: dotnet build .\Tests\YeneSound.RegressionTests.csproj -c UiFixture --no-restore --warnaserror
+      - name: Check packaging failure and success paths
+        run: .\Tests\Packaging.Tests.ps1
