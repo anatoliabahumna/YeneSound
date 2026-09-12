@@ -26,6 +26,13 @@ public partial class DeviceCard : UserControl
 
     public void Bind(AudioDeviceInfo d, HotkeyBinding? hotkey)
     {
+        Bind(new DeviceRowViewModel(d, hotkey));
+    }
+
+    public void Bind(DeviceRowViewModel row)
+    {
+        var d = row.Device;
+        var hotkey = row.Hotkey;
         Device = d;
         NameText.Text = d.PrimaryDisplayName;
         SubText.Text = d.SecondaryDisplayName;

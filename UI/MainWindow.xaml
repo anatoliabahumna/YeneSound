@@ -27,6 +27,7 @@
 
     <Border Background="{DynamicResource WindowSurfaceBrush}">
         <Grid>
+        <Grid x:Name="DashboardContent">
             <Grid.RowDefinitions>
                 <RowDefinition Height="48" />
                 <RowDefinition Height="Auto" />
@@ -51,10 +52,11 @@
 
                 <StackPanel Grid.Column="2"
                             Orientation="Horizontal"
-                            VerticalAlignment="Top"
-                            WindowChrome.IsHitTestVisibleInChrome="True">
+                            VerticalAlignment="Top">
                     <Button x:Name="SettingsBtn" Style="{StaticResource TitleBarButton}"
-                            ToolTip="Settings" Click="OnSettingsClick">
+                            ToolTip="Settings (Ctrl+,)" Click="OnSettingsClick" Focusable="True"
+                            AutomationProperties.Name="Settings"
+                            WindowChrome.IsHitTestVisibleInChrome="True">
                         <Viewbox Width="16" Height="16">
                             <Path Data="{StaticResource SettingsIconGeometry}"
                                   Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -62,7 +64,9 @@
                         </Viewbox>
                     </Button>
                     <Button x:Name="MinBtn" Style="{StaticResource TitleBarButton}"
-                            ToolTip="Minimize" Click="OnMinimizeClick">
+                            ToolTip="Minimize" Click="OnMinimizeClick"
+                            AutomationProperties.Name="Minimize"
+                            WindowChrome.IsHitTestVisibleInChrome="True">
                         <Viewbox Width="14" Height="14">
                             <Path Data="{StaticResource MinimizeIconGeometry}"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -73,7 +77,9 @@
                         </Viewbox>
                     </Button>
                     <Button x:Name="CloseBtn" Style="{StaticResource TitleBarCloseButton}"
-                            ToolTip="Hide to tray" Click="OnCloseClick">
+                            ToolTip="Hide to tray" Click="OnCloseClick"
+                            AutomationProperties.Name="Hide to tray"
+                            WindowChrome.IsHitTestVisibleInChrome="True">
                         <Viewbox Width="14" Height="14">
                             <Path Data="{StaticResource CloseIconGeometry}"
                                   Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -150,9 +156,17 @@
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </Grid>
-                    <ListBox x:Name="OutputList"
-                             Style="{StaticResource DeviceListBox}"
-                             KeyDown="OnDeviceListKeyDown" />
+                    <Grid>
+                        <ListBox x:Name="OutputList"
+                                 AutomationProperties.Name="Output devices"
+                                 Style="{StaticResource DeviceListBox}"
+                                 KeyDown="OnDeviceListKeyDown" />
+                        <StackPanel x:Name="OutputEmpty" Visibility="Collapsed" Margin="4,24,12,0">
+                            <TextBlock Text="No output devices connected" Foreground="{DynamicResource Text0Brush}" TextWrapping="Wrap" />
+                            <TextBlock Text="Connect speakers or headphones. Press F5 to check again."
+                                       Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Grid>
                 </DockPanel>
 
                 <DockPanel Grid.Column="2">
@@ -166,32 +180,51 @@
                                        VerticalAlignment="Center" />
                         </StackPanel>
                     </Grid>
-                    <ListBox x:Name="InputList"
-                             Style="{StaticResource DeviceListBox}"
-                             KeyDown="OnDeviceListKeyDown" />
+                    <Grid>
+                        <ListBox x:Name="InputList"
+                                 AutomationProperties.Name="Input devices"
+                                 Style="{StaticResource DeviceListBox}"
+                                 KeyDown="OnDeviceListKeyDown" />
+                        <StackPanel x:Name="InputEmpty" Visibility="Collapsed" Margin="4,24,12,0">
+                            <TextBlock Text="No input devices connected" Foreground="{DynamicResource Text0Brush}" TextWrapping="Wrap" />
+                            <TextBlock Text="Connect a microphone. Press F5 to check again."
+                                       Style="{StaticResource CaptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Grid>
                 </DockPanel>
             </Grid>
 
             <Border Grid.Row="3" Padding="24,10,24,14">
                 <Grid>
-                    <TextBlock Text="Running in tray"
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="SwitchStatus" Text="Running in tray"
+                               TextTrimming="CharacterEllipsis"
+                               AutomationProperties.LiveSetting="Polite"
+                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"
                                Style="{StaticResource CaptionText}"
                                VerticalAlignment="Center" />
                     <TextBlock x:Name="HotkeyHint"
+                               Grid.Column="1" Margin="16,0,0,0"
                                Text="Ctrl+Shift+F11 / Ctrl+Shift+F12"
                                Style="{StaticResource CaptionText}"
                                HorizontalAlignment="Right"
                                VerticalAlignment="Center" />
                 </Grid>
             </Border>
+        </Grid>
 
-            <Grid x:Name="DrawerScrim" Grid.RowSpan="4"
+            <Grid x:Name="DrawerScrim"
                   Background="{DynamicResource ScrimBrush}"
                   Visibility="Collapsed"
                   MouseLeftButtonDown="OnScrimClick" />
 
             <Border x:Name="Drawer"
-                    Grid.RowSpan="4"
+                    KeyboardNavigation.TabNavigation="Cycle"
+                    KeyboardNavigation.ControlTabNavigation="Cycle"
+                    WindowChrome.IsHitTestVisibleInChrome="True"
                     HorizontalAlignment="Right"
                     Width="360"
                     Background="{DynamicResource Bg1Brush}"
@@ -203,16 +236,63 @@
                 </Border.RenderTransform>
                 <DockPanel>
                     <Grid DockPanel.Dock="Top" Margin="24,20,24,18">
-                        <StackPanel>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="SETTINGS" Style="{StaticResource SectionHeaderText}" />
-                            <TextBlock Text="Startup, overlay, and hotkeys"
+                            <TextBlock Text="Profiles, startup, and hotkeys"
                                        Style="{StaticResource CaptionText}"
                                        Margin="0,6,0,0" />
                         </StackPanel>
+                        <Button x:Name="CloseSettingsBtn" Grid.Column="1"
+                                Style="{StaticResource IconButton}"
+                                ToolTip="Close settings (Esc)" AutomationProperties.Name="Close settings"
+                                Click="OnCloseSettingsClick">
+                            <Path Data="{StaticResource CloseIconGeometry}" Width="14" Height="14" Stretch="Uniform"
+                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        </Button>
                     </Grid>
 
                     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,0,24,24">
                         <StackPanel>
+                            <TextBlock Text="PROFILES" Style="{StaticResource SectionHeaderText}" Margin="0,0,0,12" />
+
+                            <CheckBox x:Name="AutoSwitchToggle"
+                                      Style="{StaticResource ToggleSwitch}"
+                                      Content="Auto-switch when headset turns on"
+                                      Margin="0,0,0,12"
+                                      Checked="OnAutoSwitchChanged" Unchecked="OnAutoSwitchChanged" />
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Toggle Desk/Headset"
+                                           VerticalAlignment="Center"
+                                           Foreground="{DynamicResource Text0Brush}"
+                                           FontSize="12"
+                                           TextTrimming="CharacterEllipsis" />
+                                <Button x:Name="FallbackHotkeyBtn"
+                                        Grid.Column="1"
+                                        Style="{StaticResource GhostButton}"
+                                        FontFamily="{DynamicResource UiFont}"
+                                        MinWidth="100"
+                                        Click="OnCaptureFallbackHotkey" />
+                            </Grid>
+
+                            <StackPanel x:Name="ProfilesList" Margin="0,0,0,12" />
+
+                            <Button x:Name="AddCustomProfileBtn"
+                                    Style="{StaticResource GhostButton}"
+                                    Content="+ Add custom profile"
+                                    HorizontalAlignment="Left"
+                                    Click="OnAddCustomProfile"
+                                    Margin="0,0,0,28" />
+
                             <TextBlock Text="GENERAL" Style="{StaticResource SectionHeaderText}" Margin="0,0,0,12" />
 
                             <CheckBox x:Name="AutostartToggle"

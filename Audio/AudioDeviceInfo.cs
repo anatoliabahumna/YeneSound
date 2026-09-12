@@ -5,6 +5,7 @@ namespace YeneSound.Audio;
 public sealed class AudioDeviceInfo
 {
     public Guid Id { get; init; }
+    public string RealId { get; init; } = "";
     public string Name { get; init; } = "";
     public string InterfaceName { get; init; } = "";
     public DeviceType Type { get; init; }
